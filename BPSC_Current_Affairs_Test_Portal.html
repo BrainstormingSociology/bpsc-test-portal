@@ -192,6 +192,28 @@ h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.015em}
 .modal .acts{display:flex;gap:10px;justify-content:flex-end}
 
 
+/* ---------- printable paper ---------- */
+.print-head{display:none}
+@media print{
+  body{background:#fff}
+  body::before{display:none}
+  .topbar,.tabs,.who,.chapbar,.foot,.picker,.wap,.btn,.reveal,.qa-foot,.palette,.qhead,.modal,.toast,#revFilters{display:none !important}
+  .wrap{max-width:none;padding:0}
+  .qa{box-shadow:none;border:1px solid #ccc;break-inside:avoid;margin-bottom:10px}
+  .qa .ansbox{display:block !important}
+  .qa-head{background:#f4f4f4}
+  .print-head{display:block;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:14px}
+  .print-head h1{font-size:16pt;margin:0 0 4px}
+  .print-head p{margin:2px 0;font-size:9.5pt;color:#333}
+  .print-head table{width:100%;border-collapse:collapse;margin-top:6px;font-size:9pt}
+  .print-head td{padding:3px 6px;border:1px solid #bbb}
+  .exp{background:#f6f6f6 !important;border-left:2px solid #666}
+  .sol-opts li,.opts li{border:1px solid #ddd !important;background:#fff !important}
+  .opt.correct,.sol-opts li.correct{background:#eef6f0 !important;border-color:#7fa98c !important}
+  .opt.wrongpick,.sol-opts li.chosen-wrong{background:#fbeeed !important;border-color:#c99b96 !important}
+  @page{margin:12mm}
+}
+
 /* ---------- whatsapp result ---------- */
 .wap{border:1px solid #cfe3d6;background:#f1f8f3;border-radius:10px;padding:16px 18px;margin:18px 0 4px}
 .wap-head{font-size:14.5px;font-weight:600;color:#1d5b39;margin-bottom:3px}
@@ -487,6 +509,7 @@ h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.015em}
         </div>
         <div class="picker">
           <button class="btn btn-primary" id="btnSolutions">Detailed solutions</button>
+          <button class="btn" id="btnPdf">Download PDF</button>
           <button class="btn" id="btnRestart">New attempt</button>
         </div>
       </div>
@@ -501,6 +524,7 @@ h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.015em}
   </section>
 
   <section id="screenReview" class="hide">
+    <div class="print-head" id="printHead"></div>
     <div class="chap-head">
       <h2>Answer key &amp; explanations</h2>
       <div class="acts" id="revFilters">
@@ -513,13 +537,14 @@ h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.015em}
     <div id="solList"></div>
     <div class="chap-head">
       <button class="btn btn-sm" id="btnBackResult">← Back to result</button>
+      <button class="btn btn-sm btn-primary" id="btnPdf2">Download this paper as PDF</button>
     </div>
   </section>
 </section>
 
 <div class="foot">
   <span>Source: EduTeria Current Affairs, 18-month edition (1 Jul 2025 – 10 Dec 2026)</span>
-  <span id="buildStamp">build v9.0 BPSC pattern &middot; 12 Dec 2026, 11:04 IST</span>
+  <span id="buildStamp">build v10.0 BPSC + PDF &middot; 12 Dec 2026, 11:49 IST</span>
   <a href="#" id="lnkAdmin" style="margin-left:auto">Admin</a>
 </div>
 </div>
@@ -929,6 +954,34 @@ function renderSolutions(){
   }).join('');
   applyFilter();
 }
+function buildPrintHead(){
+  const r = score();
+  const when = new Date().toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  const el = $('#printHead');
+  if(!el) return;
+  el.innerHTML = `<h1>BPSC Prelims — Current Affairs Test</h1>
+    <p>Question paper with answers and explanations</p>
+    <table>
+      <tr><td><b>Name</b><br>${esc(ME&&ME.name?ME.name:'—')}</td>
+          <td><b>Mobile</b><br>${esc(ME&&ME.mobile?ME.mobile:'—')}</td>
+          <td><b>Score</b><br>${fmt(r.marks)} / ${r.total}</td></tr>
+      <tr><td><b>Correct</b><br>${r.ok}</td>
+          <td><b>Wrong</b><br>${r.bad}</td>
+          <td><b>Unattempted</b><br>${r.skip}</td></tr>
+    </table>
+    <p style="margin-top:6px">Marking: +1 correct, −1/3 wrong &nbsp;·&nbsp; ${paper.length} questions &nbsp;·&nbsp; ${when}</p>`;
+}
+function downloadPdf(){
+  reviewFilter = 'all';
+  renderSolutions();
+  buildPrintHead();
+  $('#screenResult').classList.add('hide');
+  $('#screenReview').classList.remove('hide');
+  setTimeout(()=>{ window.print(); }, 300);
+}
+$('#btnPdf').onclick = downloadPdf;
+$('#btnPdf2').onclick = downloadPdf;
+
 function applyFilter(){
   document.querySelectorAll('#revFilters .chip-ch').forEach(b=>b.classList.toggle('on', b.dataset.f===reviewFilter));
   document.querySelectorAll('#solList .qa').forEach(el=>{
